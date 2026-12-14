@@ -22,11 +22,7 @@
 
 import type { ModelsInfo } from "@asteriskzuo/agent-sdk";
 import { buildNotifyMessage, type ReviewIdentity } from "./notify-message.js";
-import {
-  lookupPersonTags as defaultLookupPersonTags,
-  lookupWeComAccount as defaultLookupWeComAccount,
-  type WeComAccount,
-} from "./person-mapping.js";
+import { createPersonLookup, type WeComAccount } from "./person-mapping.js";
 import { parseReviewOutput, type ReviewOutput } from "./review-output.js";
 import { ReviewRecordStore } from "./review-records.js";
 
@@ -101,9 +97,14 @@ export async function runReviewFlow(
   }
   const { issueKey, updated, isCreated } = payload;
   const store = deps.store ?? new ReviewRecordStore();
-  const lookupPersonTags = deps.lookupPersonTags ?? defaultLookupPersonTags;
+  // 人员映射表来自 secret jira_wecom_mapping（含真实人员信息，不入库）；仅在真正查询时才读取
+  const personLookup = createPersonLookup(() =>
+    deps.secret("jira_wecom_mapping"),
+  );
+  const lookupPersonTags =
+    deps.lookupPersonTags ?? personLookup.lookupPersonTags;
   const lookupWeComAccount =
-    deps.lookupWeComAccount ?? defaultLookupWeComAccount;
+    deps.lookupWeComAccount ?? personLookup.lookupWeComAccount;
 
   // 1. 去重判断：命中 → 不写新记录、无产出
   const skipReason = await store.checkSkip(issueKey, updated);

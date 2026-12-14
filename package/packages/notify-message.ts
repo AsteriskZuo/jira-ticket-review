@@ -3,10 +3,7 @@
  * 只负责 content/mentions 的形状，投递由平台出口（wecom-webhook）包办。
  */
 
-import {
-  lookupWeComAccount as defaultLookupWeComAccount,
-  type WeComAccount,
-} from "./person-mapping.js";
+import type { WeComAccount } from "./person-mapping.js";
 import type { ReviewOutput } from "./review-output.js";
 
 /** 工单相关人的原始身份（jira-fetch 的 identity 旁路，未脱敏） */
@@ -42,7 +39,7 @@ export async function buildNotifyMessage(
     identity?: ReviewIdentity;
     jiraUrl: string;
   },
-  lookupWeComAccount: LookupFn = defaultLookupWeComAccount,
+  lookupWeComAccount: LookupFn,
 ): Promise<NotifyMessage> {
   const { review, identity, jiraUrl } = args;
 

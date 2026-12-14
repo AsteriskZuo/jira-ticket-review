@@ -1,6 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { pinyin } from "pinyin-pro";
 
 export type WeComAccount = {
@@ -41,21 +38,11 @@ export type PersonLookup = {
 };
 
 /**
- * 默认映射表落点：资产根 data/jira-wecom-mapping.json。
- * 本模块编译产物在 dist/packages/（dist/packages/person-mapping.js），上溯两级即资产根；
- * 物化产物与本地 dev（npm run build / dist-test 不参与默认查找）相对位置一致。
+ * 以映射表 JSON 文本的读取函数构造一组查询函数；每个实例各自持有加载缓存
+ * （加载一次、实例内复用）。映射表含真实人员信息，不入库：生产由业务 secret
+ * jira_wecom_mapping 提供（整个 JSON 文本），测试传 fixture 文本，不读真实数据。
  */
-function defaultMappingPath(): string {
-  const here = dirname(fileURLToPath(import.meta.url));
-  return join(here, "..", "..", "data", "jira-wecom-mapping.json");
-}
-
-/**
- * 以指定映射表文件构造一组查询函数；每个实例各自持有加载缓存
- * （沿用 v2 的加载一次、进程内复用语义）。默认导出的两个查询函数
- * 绑定包根 data/ 的映射表；测试用本工厂传 fixture 路径，不读真实数据。
- */
-export function createPersonLookup(mappingPath: string): PersonLookup {
+export function createPersonLookup(readMapping: () => string): PersonLookup {
   let indexesCache: MappingIndexes | null = null;
 
   async function loadIndexes(): Promise<MappingIndexes> {
@@ -63,8 +50,7 @@ export function createPersonLookup(mappingPath: string): PersonLookup {
       return indexesCache;
     }
 
-    const content = await readFile(mappingPath, "utf8");
-    const mapping = JSON.parse(content) as MappingFile;
+    const mapping = JSON.parse(readMapping()) as MappingFile;
 
     const byEmail = new Map<string, PersonMapping>();
     const byUsername = new Map<string, PersonMapping>();
@@ -186,9 +172,3 @@ function guessUseridByPinyin(name: string): string | undefined {
 
   return syllables.map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join("");
 }
-
-const defaultLookup = createPersonLookup(defaultMappingPath());
-
-/** 默认查询：绑定包根 data/jira-wecom-mapping.json（模块级缓存，进程内加载一次） */
-export const lookupWeComAccount = defaultLookup.lookupWeComAccount;
-export const lookupPersonTags = defaultLookup.lookupPersonTags;

@@ -1,10 +1,7 @@
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { createPersonLookup } from "../packages/person-mapping.js";
 
 /**
- * 假数据 fixture（不读真实映射表 data/jira-wecom-mapping.json 做断言）。
+ * 假数据 fixture（不读真实映射表做断言；真实映射表由 secret jira_wecom_mapping 提供）。
  * 形状对齐真实文件：{ people: [...] }。
  */
 const FIXTURE = {
@@ -33,10 +30,7 @@ const FIXTURE = {
 };
 
 async function makeLookup() {
-  const dir = await mkdtemp(join(tmpdir(), "person-mapping-"));
-  const path = join(dir, "mapping.json");
-  await writeFile(path, JSON.stringify(FIXTURE), "utf8");
-  return createPersonLookup(path);
+  return createPersonLookup(() => JSON.stringify(FIXTURE));
 }
 
 describe("lookupWeComAccount", () => {

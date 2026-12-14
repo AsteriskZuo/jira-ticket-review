@@ -40,7 +40,7 @@
         "path": "mentions",
         "type": "string[]",
         "required": false,
-        "desc": "@ 的企微 userid 列表（人→userid 映射是运营数据，走包内 data/ 映射表）"
+        "desc": "@ 的企微 userid 列表（人→userid 映射是运营数据，走业务 secret jira_wecom_mapping）"
       }
     ]
   },
